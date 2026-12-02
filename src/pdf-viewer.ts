@@ -9,7 +9,6 @@ interface ElectronShell {
 }
 
 function electronShell(): ElectronShell {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- electron is only reachable through require in a plugin
   return (require("electron") as { shell: ElectronShell }).shell;
 }
 

@@ -6,6 +6,13 @@ Each released version here is also the body of the matching [GitHub release](htt
 
 ## [Unreleased]
 
+### Fixed
+
+- *Papers: add by DOI or arXiv* finds a paper given only its arXiv ID or link when Semantic Scholar and the arXiv API are both unavailable: it now asks OpenAlex, which also supplies the paper's references and citing works. Before, such a paper was reported as not found on any source.
+- Papers added from OpenAlex now keep their arXiv ID in the note, so *Download* can fetch the preprint.
+- arXiv `html/` links, links with a trailing slash, and links with a query or anchor are now accepted when adding a paper, alongside `abs/` and `pdf/` links.
+- A Semantic Scholar API key that the service rejects now raises a notice saying so, once per key, instead of every lookup silently reading as "paper not found".
+
 ## [0.11.0] - 2026-11-26
 
 ### Added

@@ -23,10 +23,10 @@ export function arxivIdFromDoi(doi: string | null | undefined): string | null {
   return match ? normalizeArxiv(match[1]) : null;
 }
 
-/** Pull the arXiv ID out of an abs/ or pdf/ URL, ignoring anything else. */
+/** Pull the arXiv ID out of an abs/, pdf/ or html/ URL, ignoring anything else. */
 export function arxivIdFromUrl(url: unknown): string | null {
   if (typeof url !== "string") return null;
-  const match = url.match(/arxiv\.org\/(?:abs|pdf)\/([^\s?#]+)/i);
+  const match = url.match(/arxiv\.org\/(?:abs|pdf|html)\/([^\s?#]+?)\/?(?:[?#\s]|$)/i);
   return match ? normalizeArxiv(match[1]) : null;
 }
 

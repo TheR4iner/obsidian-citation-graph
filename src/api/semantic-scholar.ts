@@ -49,7 +49,27 @@ export class SemanticScholarClient {
    */
   private rateLimitListeners = new Set<RateLimitListener>();
 
+  /** The key whose rejection the user was last told about, so one bad key raises one notice. */
+  private reportedRejectedKey = "";
+
   constructor(private apiKey: string = "") {}
+
+  /**
+   * Log a failed request. A refused API key fails every request the same way
+   * and would otherwise look exactly like "paper not found", so it also tells
+   * the user, once per key.
+   */
+  private logFailure(message: string, e: unknown): void {
+    console.error(message, e);
+    const status = statusOf(e);
+    if ((status === 401 || status === 403) && this.apiKey && this.reportedRejectedKey !== this.apiKey) {
+      this.reportedRejectedKey = this.apiKey;
+      new Notice(
+        `Semantic Scholar rejected the API key in Citation Graph settings (HTTP ${status}). ` +
+          "Correct it, or clear it to use the shared unauthenticated limit."
+      );
+    }
+  }
 
   /**
    * Adopt a key entered after the client was created.
@@ -140,7 +160,7 @@ export class SemanticScholarClient {
         // Hand a rate limit back to the retry layer; anything else is this
         // paper's problem alone and should not fail the whole command.
         if (statusOf(e) === 429) throw e;
-        console.error(`Citation Graph: S2 getPaper failed for "${externalId}"`, e);
+        this.logFailure(`Citation Graph: S2 getPaper failed for "${externalId}"`, e);
         return null;
       }
     }, `looking up ${externalId}`);
@@ -198,7 +218,7 @@ export class SemanticScholarClient {
             "Wait a minute and run the command again."
           );
         } else {
-          console.error("Citation Graph: S2 batch request failed", e);
+          this.logFailure("Citation Graph: S2 batch request failed", e);
         }
       }
 
@@ -272,7 +292,7 @@ export class SemanticScholarClient {
       } catch (e) {
         if (statusOf(e) === 429) throw e;
         if (statusOf(e) === 404) return null;
-        console.error(`Citation Graph: S2 title match failed for "${query}"`, e);
+        this.logFailure(`Citation Graph: S2 title match failed for "${query}"`, e);
         return null;
       }
     }, `searching for "${query.slice(0, 60)}"`);
@@ -318,7 +338,7 @@ export class SemanticScholarClient {
         return data as S2Paper;
       } catch (e) {
         if (statusOf(e) === 429) throw e;
-        console.error(`Citation Graph: S2 getPaperWithRefs failed for "${externalId}"`, e);
+        this.logFailure(`Citation Graph: S2 getPaperWithRefs failed for "${externalId}"`, e);
         return null;
       }
     }, `fetching references for ${externalId}`);
