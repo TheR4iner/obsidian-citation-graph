@@ -6,6 +6,8 @@ Each released version here is also the body of the matching [GitHub release](htt
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-02
+
 ### Fixed
 
 - *Papers: add by DOI or arXiv* finds a paper given only its arXiv ID or link when Semantic Scholar and the arXiv API are both unavailable: it now asks OpenAlex, which also supplies the paper's references and citing works. Before, such a paper was reported as not found on any source.
@@ -222,7 +224,8 @@ First public release.
 - **Sync canvas to Zotero**, **Send papers to canvas**, **Relayout canvas**, **Delete paper**, and **Clear Semantic Scholar cache**.
 - Settings for the collections folder, the Zotero and Semantic Scholar API keys, node size, the five status colours, and the full LLM configuration.
 
-[Unreleased]: https://github.com/TheR4iner/obsidian-citation-graph/compare/0.11.0...HEAD
+[Unreleased]: https://github.com/TheR4iner/obsidian-citation-graph/compare/0.11.1...HEAD
+[0.11.1]: https://github.com/TheR4iner/obsidian-citation-graph/compare/0.11.0...0.11.1
 [0.11.0]: https://github.com/TheR4iner/obsidian-citation-graph/compare/0.10.0...0.11.0
 [0.10.0]: https://github.com/TheR4iner/obsidian-citation-graph/compare/0.9.0...0.10.0
 [0.9.0]: https://github.com/TheR4iner/obsidian-citation-graph/compare/0.8.0...0.9.0
