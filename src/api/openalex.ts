@@ -2,6 +2,7 @@ import { requestUrl } from "obsidian";
 import type { S2Paper } from "../types";
 import { asNumber, asRecord, asRecordArray, asString, asStringArray, pick } from "./json";
 import { RateLimiter } from "./rate-limit";
+import { arxivIdFromUrl } from "./arxiv-lookup";
 
 const BASE = "https://api.openalex.org";
 
@@ -64,7 +65,7 @@ export class OpenAlexClient {
         const url = this.buildUrl("/works", {
           filter: `cites:${oaId}`,
           per_page: "200",
-          select: "id,doi,display_name,publication_year,authorships,cited_by_count,abstract_inverted_index",
+          select: "id,doi,ids,display_name,publication_year,authorships,cited_by_count,abstract_inverted_index",
         });
         const response = await requestUrl({ url });
         return asRecordArray(pick(response.json, "results"))
@@ -114,7 +115,7 @@ export class OpenAlexClient {
     return this.limiter.run(async () => {
       try {
         const url = this.buildUrl(`/works/https://doi.org/${encodeDoiPath(doi)}`, {
-          select: "id,doi,display_name,publication_year,authorships,cited_by_count,abstract_inverted_index,referenced_works",
+          select: "id,doi,ids,display_name,publication_year,authorships,cited_by_count,abstract_inverted_index,referenced_works",
         });
         const response = await requestUrl({ url });
         return asRecord(response.json);
@@ -143,7 +144,7 @@ export class OpenAlexClient {
           const url = this.buildUrl("/works", {
             filter: `openalex:${filterValue}`,
             per_page: String(batchSize),
-            select: "id,doi,display_name,publication_year,authorships,cited_by_count,abstract_inverted_index",
+            select: "id,doi,ids,display_name,publication_year,authorships,cited_by_count,abstract_inverted_index",
           });
           const response = await requestUrl({ url });
           return asRecordArray(pick(response.json, "results"));
@@ -183,10 +184,11 @@ function encodeDoiPath(doi: string): string {
 function mapOpenAlexToS2Paper(work: Record<string, unknown>): S2Paper {
   const doi = asString(work.doi)?.replace("https://doi.org/", "") ?? null;
   const oaId = asString(work.id)?.replace("https://openalex.org/", "") ?? null;
+  const arxiv = arxivIdFromUrl(pick(work, "ids", "arxiv"));
 
   return {
     paperId: doi ? `doi:${doi.toLowerCase()}` : oaId ? `openalex:${oaId}` : "",
-    externalIds: doi ? { DOI: doi } : null,
+    externalIds: doi || arxiv ? { ...(doi ? { DOI: doi } : {}), ...(arxiv ? { ArXiv: arxiv } : {}) } : null,
     title: asString(work.display_name) ?? "",
     year: asNumber(work.publication_year),
     authors: asRecordArray(work.authorships).map((authorship) => ({

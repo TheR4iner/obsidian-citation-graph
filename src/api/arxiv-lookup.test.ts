@@ -97,6 +97,11 @@ describe("parsePaperIdentifier", () => {
 		"arxiv: 2409.00998",
 		"https://arxiv.org/abs/2409.00998",
 		"http://www.arxiv.org/pdf/2409.00998.pdf",
+		"https://arxiv.org/pdf/2409.00998",
+		"https://arxiv.org/abs/2409.00998/",
+		"https://arxiv.org/html/2409.00998",
+		"https://arxiv.org/abs/2409.00998?context=quant-ph",
+		"https://arxiv.org/abs/2409.00998#S2",
 		"10.48550/arXiv.2409.00998",
 		"https://doi.org/10.48550/arXiv.2409.00998",
 		"[arXiv:2409.00998](https://arxiv.org/abs/2409.00998)",
@@ -106,6 +111,8 @@ describe("parsePaperIdentifier", () => {
 
 	it("keeps an arXiv version suffix", () => {
 		expect(parsePaperIdentifier("arXiv:2409.00998v2").arxiv).toBe("2409.00998v2");
+		expect(parsePaperIdentifier("https://arxiv.org/pdf/2409.00998v2").arxiv).toBe("2409.00998v2");
+		expect(parsePaperIdentifier("https://arxiv.org/html/2409.00998v2/").arxiv).toBe("2409.00998v2");
 	});
 
 	it.each([

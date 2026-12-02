@@ -60,7 +60,8 @@ export interface ResolvedPaper {
  *
  * Strategy:
  *   1. Try Semantic Scholar first (one request returns everything).
- *   2. If S2 returns null, fall back to OpenAlex (DOI), arXiv (arXiv ID),
+ *   2. If S2 returns null, fall back to OpenAlex (DOI, or the arXiv ID's
+ *      DataCite DOI), arXiv (arXiv ID),
  *      then CrossRef (DOI) for metadata. First non-null wins.
  *   3. Once we have metadata from a fallback source, also pull references
  *      and citations from OpenAlex/CrossRef so the canvas can still draw
@@ -90,9 +91,11 @@ export async function resolvePaperWithRefs(
   // 2. S2 didn't find it — try fallbacks for metadata
   let paper: S2Paper | null = null;
   let metadataSource = "";
+  // OpenAlex files a preprint under arXiv's DataCite DOI, merged with its journal version.
+  const openAlexDoi = input.doi || (input.arxiv ? arxivDoi(input.arxiv) : null);
 
-  if (input.doi) {
-    paper = await clients.openalex.getMetadataForDoi(input.doi).catch(() => null);
+  if (openAlexDoi) {
+    paper = await clients.openalex.getMetadataForDoi(openAlexDoi).catch(() => null);
     if (paper) metadataSource = "openalex";
   }
   if (!paper && input.arxiv) {
@@ -106,8 +109,8 @@ export async function resolvePaperWithRefs(
 
   if (!paper) return null;
 
-  // If arXiv gave us a DOI, that DOI may also work for refs/citations
-  const effectiveDoi = input.doi || paper.externalIds?.DOI || null;
+  // A fallback source may have found the journal DOI behind an arXiv-only input.
+  const effectiveDoi = input.doi || paper.externalIds?.DOI || openAlexDoi;
 
   // 3. Pull refs/citations from any source that has them
   const refSources: string[] = [];
@@ -160,12 +163,13 @@ export async function fetchRefsAndCitations(
     })
   );
 
-  if (doi && settings.enableOpenAlex) {
+  const openAlexDoi = doi || (arxivId ? arxivDoi(arxivId) : null);
+  if (openAlexDoi && settings.enableOpenAlex) {
     tasks.push(
       fromSource("openalex", async () => {
         const [references, citations] = await Promise.all([
-          clients.openalex.getReferencesForDoi(doi),
-          clients.openalex.getCitationsForDoi(doi),
+          clients.openalex.getReferencesForDoi(openAlexDoi),
+          clients.openalex.getCitationsForDoi(openAlexDoi),
         ]);
         return { references, citations };
       })
@@ -330,12 +334,20 @@ function deduplicatePapers(papers: S2Paper[]): S2Paper[] {
 }
 
 /**
+ * The DOI arXiv mints for every preprint, registered with DataCite rather than
+ * Crossref. It names the paper, not a version, so a `v2` suffix is dropped.
+ */
+function arxivDoi(arxivId: string): string {
+  return `10.48550/arXiv.${arxivId.replace(/v\d+$/i, "")}`;
+}
+
+/**
  * Extract and normalize a DOI from an S2Paper. A preprint known only by its
  * arXiv ID gets arXiv's DataCite DOI, which is how Crossref entries cite it.
  */
 function normalizeDoi(paper: S2Paper): string | null {
   const arxiv = paper.externalIds?.ArXiv;
-  const doi = paper.externalIds?.DOI || (arxiv ? `10.48550/arXiv.${arxiv}` : null);
+  const doi = paper.externalIds?.DOI || (arxiv ? arxivDoi(arxiv) : null);
   if (!doi) return null;
   return doi.toLowerCase().replace(/^https?:\/\/doi\.org\//, "");
 }
