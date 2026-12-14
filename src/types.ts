@@ -150,13 +150,44 @@ export function nextStatusInCycle(current: PaperStatus): PaperStatus {
 	return STATUS_CYCLE[(index + 1) % STATUS_CYCLE.length];
 }
 
-/** Narrow an arbitrary frontmatter value to a PaperStatus, or null. */
-export function parsePaperStatus(value: unknown): PaperStatus | null {
+/** Narrow an arbitrary frontmatter value to one of `allowed`, or null. */
+function parseOneOf<T extends string>(allowed: readonly T[], value: unknown): T | null {
 	if (typeof value !== "string") return null;
 	const lowered = value.toLowerCase().trim();
-	return (PAPER_STATUSES as readonly string[]).includes(lowered)
-		? (lowered as PaperStatus)
-		: null;
+	return (allowed as readonly string[]).includes(lowered) ? (lowered as T) : null;
+}
+
+/** Narrow an arbitrary frontmatter value to a PaperStatus, or null. */
+export function parsePaperStatus(value: unknown): PaperStatus | null {
+	return parseOneOf(PAPER_STATUSES, value);
+}
+
+/**
+ * Status of a topic note: one of the user's own notes on a canvas, tracking
+ * how far a line of study has got. Stored in the same `status` frontmatter
+ * field as a paper's, and only ever on notes that are not papers. A note
+ * without one is not a topic note and its canvas colour is left alone.
+ */
+export type TopicStatus = "planned" | "exploring" | "understood" | "parked";
+
+/** Every topic status, in the order shown to the user. */
+export const TOPIC_STATUSES: readonly TopicStatus[] = [
+	"planned",
+	"exploring",
+	"understood",
+	"parked",
+] as const;
+
+export const TOPIC_STATUS_LABELS: Record<TopicStatus, string> = {
+	planned: "To explore",
+	exploring: "Exploring",
+	understood: "Understood",
+	parked: "Parked",
+};
+
+/** Narrow an arbitrary frontmatter value to a TopicStatus, or null. */
+export function parseTopicStatus(value: unknown): TopicStatus | null {
+	return parseOneOf(TOPIC_STATUSES, value);
 }
 
 /** Plugin settings */
@@ -177,6 +208,11 @@ export interface CitationGraphSettings {
 	colorRead: StatusColor;
 	colorAnnotated: StatusColor;
 	colorAbandoned: StatusColor;
+	/** Canvas node colors per topic status, for the user's own notes. */
+	colorTopicPlanned: StatusColor;
+	colorTopicExploring: StatusColor;
+	colorTopicUnderstood: StatusColor;
+	colorTopicParked: StatusColor;
 	llmProvider: "anthropic" | "openai" | "google" | "claude-cli";
 	llmApiKey: string;
 	llmModel: string;
@@ -214,6 +250,10 @@ export const DEFAULT_SETTINGS: CitationGraphSettings = {
 	colorRead: "5",
 	colorAnnotated: "4",
 	colorAbandoned: "1",
+	colorTopicPlanned: "",
+	colorTopicExploring: "3",
+	colorTopicUnderstood: "4",
+	colorTopicParked: "1",
 	llmProvider: "claude-cli",
 	llmApiKey: "",
 	llmModel: "",
@@ -245,6 +285,23 @@ export function statusColor(
 			return parseStatusColor(settings.colorAnnotated);
 		case "abandoned":
 			return parseStatusColor(settings.colorAbandoned);
+	}
+}
+
+/** The configured canvas color for a given topic status. */
+export function topicStatusColor(
+	settings: CitationGraphSettings,
+	status: TopicStatus
+): StatusColor {
+	switch (status) {
+		case "planned":
+			return parseStatusColor(settings.colorTopicPlanned);
+		case "exploring":
+			return parseStatusColor(settings.colorTopicExploring);
+		case "understood":
+			return parseStatusColor(settings.colorTopicUnderstood);
+		case "parked":
+			return parseStatusColor(settings.colorTopicParked);
 	}
 }
 

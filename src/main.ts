@@ -25,15 +25,20 @@ import type {
   S2Paper,
   PaperStatus,
   DisplayStatus,
+  TopicStatus,
 } from "./types";
 import {
   DEFAULT_SETTINGS,
   isLlmConfigured,
   resolveApiKeys,
   statusColor,
+  topicStatusColor,
   nextStatusInCycle,
   wasTruncated,
+  PAPER_STATUSES,
   STATUS_LABELS,
+  TOPIC_STATUSES,
+  TOPIC_STATUS_LABELS,
 } from "./types";
 import { CitationGraphSettingTab } from "./settings";
 import { routePdfOpens } from "./pdf-viewer";
@@ -320,6 +325,7 @@ export default class CitationGraphPlugin extends Plugin {
       ],
       ["set-paper-status", "Reading: set paper status", () => this.setPaperStatus()],
       ["toggle-read-status", "Reading: cycle reading status", () => this.cycleReadingStatus()],
+      ["set-topic-status", "Topics: set topic status", () => this.setTopicStatus()],
       [
         "send-papers-to-canvas",
         "Canvas: send papers to another canvas",
@@ -382,17 +388,19 @@ export default class CitationGraphPlugin extends Plugin {
    * moved the canvas selection.
    */
   private registerPaperContextMenu(): void {
-    const isPaperNote = (path: string): boolean => {
+    // Built per call so a changed collections folder is picked up without
+    // a plugin reload. isPaperNote only reads the metadata cache.
+    const paperNoteCheck = (path: string): boolean | null => {
       const file = this.app.vault.getAbstractFileByPath(path);
-      if (!(file instanceof TFile)) return false;
-      // Built per call so a changed collections folder is picked up without
-      // a plugin reload. isPaperNote only reads the metadata cache.
+      if (!(file instanceof TFile)) return null;
       const noteManager = new LiteratureNoteManager(
         this.app,
         normalizePath(this.settings.collectionsFolder)
       );
       return noteManager.isPaperNote(file);
     };
+    const isPaperNote = (path: string): boolean => paperNoteCheck(path) === true;
+    const isOwnNote = (path: string): boolean => paperNoteCheck(path) === false;
 
     const plural = (verb: string, noun: string) => (count: number) =>
       count === 1 ? `${verb} ${noun}` : `${verb} ${count} ${noun}s`;
@@ -428,6 +436,14 @@ export default class CitationGraphPlugin extends Plugin {
         title: plural("Delete", "paper"),
         icon: "trash-2",
         run: (paths) => this.deletePaper(paths),
+      },
+    ]);
+
+    registerCanvasPaperMenu(this, isOwnNote, [
+      {
+        title: plural("Set topic status of", "note"),
+        icon: "compass",
+        run: (paths) => this.setTopicStatus(paths),
       },
     ]);
   }
@@ -2447,7 +2463,13 @@ export default class CitationGraphPlugin extends Plugin {
       const targets = await this.resolveCanvasTargets(paths);
       if (!targets) return;
 
-      const status = await StatusPickerModal.pick(this.app, targets.targetPaths.length);
+      const count = targets.targetPaths.length;
+      const status = await StatusPickerModal.pick(
+        this.app,
+        PAPER_STATUSES,
+        STATUS_LABELS,
+        `Set status for ${count} paper${count === 1 ? "" : "s"}`
+      );
       if (!status) {
         logNotice("No status selected.");
         return;
@@ -2549,6 +2571,62 @@ export default class CitationGraphPlugin extends Plugin {
       paintStatusColors(canvas.nodes, colors);
     });
     return written;
+  }
+
+  /**
+   * Set a topic status on the selected notes that are not papers, and paint
+   * their nodes with its colour. Papers in the selection are skipped: they
+   * have reading statuses of their own.
+   */
+  private async setTopicStatus(paths?: string[]): Promise<void> {
+    try {
+      const targets = await this.resolveCanvasTargets(paths);
+      if (!targets) return;
+
+      const noteManager = new LiteratureNoteManager(
+        this.app,
+        normalizePath(this.settings.collectionsFolder)
+      );
+      const notes: TFile[] = [];
+      for (const filePath of targets.targetPaths) {
+        const file = this.app.vault.getAbstractFileByPath(filePath);
+        if (file instanceof TFile && !noteManager.isPaperNote(file)) notes.push(file);
+      }
+      if (notes.length === 0) {
+        logNotice("Selection contains only papers. Topic status is for your own notes.");
+        return;
+      }
+
+      const status: TopicStatus | null = await StatusPickerModal.pick(
+        this.app,
+        TOPIC_STATUSES,
+        TOPIC_STATUS_LABELS,
+        `Set topic status for ${notes.length} note${notes.length === 1 ? "" : "s"}`
+      );
+      if (!status) {
+        logNotice("No status selected.");
+        return;
+      }
+
+      const colors = new Map<string, string>();
+      const color = topicStatusColor(this.settings, status);
+      for (const file of notes) {
+        await noteManager.setTopicStatus(file, status);
+        colors.set(file.path, color);
+      }
+      await this.updateCanvas<CanvasMeta>(targets.canvasFile, (canvas) => {
+        paintStatusColors(canvas.nodes, colors);
+      });
+
+      const skipped = targets.targetPaths.length - notes.length;
+      logNotice(
+        `Set ${notes.length} note${notes.length === 1 ? "" : "s"} to "${TOPIC_STATUS_LABELS[status]}".` +
+          (skipped > 0 ? ` Skipped ${skipped} paper${skipped === 1 ? "" : "s"}.` : "")
+      );
+    } catch (e) {
+      console.error("Citation Graph: Error setting topic status", e);
+      logNotice(`Error: ${e instanceof Error ? e.message : String(e)}`);
+    }
   }
 
   // ─── Delete Paper ───────────────────────────────────────────
@@ -2708,9 +2786,14 @@ export default class CitationGraphPlugin extends Plugin {
       [...new Set(notePaths)].map(async (notePath) => {
         const noteFile = this.app.vault.getAbstractFileByPath(notePath);
         if (!(noteFile instanceof TFile)) return;
-        // Canvases hold the user's own notes too. Leave those completely
-        // alone, including any colour they set on the node by hand.
-        if (!noteManager.isPaperNote(noteFile)) return;
+        // Canvases hold the user's own notes too. Those are painted only
+        // when they carry a topic status; otherwise any colour set on the
+        // node by hand is left alone.
+        if (!noteManager.isPaperNote(noteFile)) {
+          const topic = noteManager.getTopicStatus(noteFile);
+          if (topic) colors.set(notePath, topicStatusColor(this.settings, topic));
+          return;
+        }
         const display = await noteManager.getDisplayStatus(noteFile);
         colors.set(notePath, statusColor(this.settings, display));
         // The status class rides along with the read this loop is already

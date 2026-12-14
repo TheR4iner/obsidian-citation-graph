@@ -4,6 +4,8 @@ import {
 	isCustomColor,
 	nextStatusInCycle,
 	parsePaperStatus,
+	parseTopicStatus,
+	topicStatusColor,
 	parseStatusColor,
 	statusColor,
 } from "./types";
@@ -152,5 +154,29 @@ describe("statusColor", () => {
 		for (const status of [...statuses, "annotated" as const]) {
 			expect(typeof statusColor(DEFAULT_SETTINGS, status)).toBe("string");
 		}
+	});
+});
+
+describe("parseTopicStatus", () => {
+	it("accepts topic statuses in any case", () => {
+		expect(parseTopicStatus(" Understood ")).toBe("understood");
+	});
+
+	it("rejects paper statuses and non-strings", () => {
+		expect(parseTopicStatus("reading")).toBeNull();
+		expect(parseTopicStatus(3)).toBeNull();
+	});
+});
+
+describe("topicStatusColor", () => {
+	it("reads each topic status's own setting and drops invalid values", () => {
+		const settings = {
+			...DEFAULT_SETTINGS,
+			colorTopicExploring: "#ABCDEF" as const,
+			colorTopicParked: "nope" as CitationGraphSettings["colorTopicParked"],
+		};
+		expect(topicStatusColor(settings, "exploring")).toBe("#abcdef");
+		expect(topicStatusColor(settings, "understood")).toBe(DEFAULT_SETTINGS.colorTopicUnderstood);
+		expect(topicStatusColor(settings, "parked")).toBe("");
 	});
 });

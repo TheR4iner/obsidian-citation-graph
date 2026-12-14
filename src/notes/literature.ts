@@ -1,6 +1,6 @@
 import { App, TFile, normalizePath } from "obsidian";
-import type { Paper, PaperStatus, DisplayStatus } from "../types";
-import { parsePaperStatus } from "../types";
+import type { Paper, PaperStatus, DisplayStatus, TopicStatus } from "../types";
+import { parsePaperStatus, parseTopicStatus } from "../types";
 import { truncateToBytes } from "../paper-files";
 
 /**
@@ -441,6 +441,23 @@ ${paper.arxiv ? `**arXiv**: [${escapeNoteText(paper.arxiv)}](https://arxiv.org/a
     const fm = frontmatterOf(this.app, file);
     if (!fm) return false;
     return PAPER_ID_FIELDS.some((key) => key in fm);
+  }
+
+  /**
+   * The topic status of one of the user's own notes, or null when the note
+   * is a paper or carries no topic status. Only a note that opted in by
+   * having one gets its canvas node painted.
+   */
+  getTopicStatus(file: TFile): TopicStatus | null {
+    if (this.isPaperNote(file)) return null;
+    return parseTopicStatus(frontmatterOf(this.app, file)?.status);
+  }
+
+  /** Write a topic status to one of the user's own notes, touching nothing else. */
+  async setTopicStatus(file: TFile, status: TopicStatus): Promise<void> {
+    await editFrontmatter(this.app, file, (fm) => {
+      fm.status = status;
+    });
   }
 
   /** The tags in a note's `tags` frontmatter, without the `#`. */
