@@ -35,7 +35,15 @@ No longer load-bearing, since nothing matches on the colour any more, but verifi
 
 `styles.css` still reads `--canvas-color` through the registered `@property --cg-status-color` to paint the frame, which is why that property is still there.
 
+## Topic notes
+
+The user's own notes on a canvas opt in to colouring by carrying a `TopicStatus` (`planned`, `exploring`, `understood`, `parked`) in the same `status` field. `getTopicStatus` returns null for papers and for notes without one, so `resolveStatusColors` puts only opted-in notes in the colour map and `paintStatusColors` keeps leaving every other node alone, hand-set colours included.
+
+Colour only, deliberately: no label, frame or cssclass, so the plugin writes nothing into the user's notes beyond the `status` they chose. `setTopicStatus` writes just that field. The right-click entry reuses `registerCanvasPaperMenu` with an "is a note but not a paper" predicate. `StatusPickerModal` is now generic over the status list and labels.
+
 ## History
+
+**2026-12-14 — topic notes.** Added topic status for non-paper notes (see above), for canvases that track a learning path. No cycle command for topics yet; add one if setting through the picker proves slow.
 
 **2026-09-01 (later) — two bugs behind a frozen reading list.** A paper with a summary showed *Read + notes written* whatever it was set to, so cycling it did nothing visible, and before the `syncNoteClass` fix below it flipped between two labels at random.
 

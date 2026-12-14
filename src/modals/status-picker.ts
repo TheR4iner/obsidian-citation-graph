@@ -1,43 +1,45 @@
 import { App, FuzzySuggestModal } from "obsidian";
-import type { PaperStatus } from "../types";
-import { PAPER_STATUSES, STATUS_LABELS } from "../types";
 
 /**
- * Pick a reading status to apply to the selected papers.
- *
- * "Read + notes written" is deliberately not offered: it is derived from the
- * note body at paint time, so there is nothing to set.
+ * Pick a status to apply to the selected notes, from the statuses and labels
+ * the caller passes: reading statuses for papers, topic statuses for the
+ * user's own notes.
  */
-export class StatusPickerModal extends FuzzySuggestModal<PaperStatus> {
+export class StatusPickerModal<T extends string> extends FuzzySuggestModal<T> {
   private resolved = false;
 
   private constructor(
     app: App,
-    private paperCount: number,
-    private done: (status: PaperStatus | null) => void
+    private statuses: readonly T[],
+    private labels: Record<T, string>,
+    placeholder: string,
+    private done: (status: T | null) => void
   ) {
     super(app);
-    this.setPlaceholder(
-      `Set status for ${paperCount} paper${paperCount === 1 ? "" : "s"}`
-    );
+    this.setPlaceholder(placeholder);
   }
 
   /** Open the picker, resolving to the chosen status or null if dismissed. */
-  static pick(app: App, paperCount: number): Promise<PaperStatus | null> {
+  static pick<T extends string>(
+    app: App,
+    statuses: readonly T[],
+    labels: Record<T, string>,
+    placeholder: string
+  ): Promise<T | null> {
     return new Promise((resolve) => {
-      new StatusPickerModal(app, paperCount, resolve).open();
+      new StatusPickerModal(app, statuses, labels, placeholder, resolve).open();
     });
   }
 
-  getItems(): PaperStatus[] {
-    return [...PAPER_STATUSES];
+  getItems(): T[] {
+    return [...this.statuses];
   }
 
-  getItemText(status: PaperStatus): string {
-    return STATUS_LABELS[status];
+  getItemText(status: T): string {
+    return this.labels[status];
   }
 
-  onChooseItem(status: PaperStatus): void {
+  onChooseItem(status: T): void {
     this.settle(status);
   }
 
@@ -46,7 +48,7 @@ export class StatusPickerModal extends FuzzySuggestModal<PaperStatus> {
     window.setTimeout(() => this.settle(null), 50);
   }
 
-  private settle(status: PaperStatus | null): void {
+  private settle(status: T | null): void {
     if (this.resolved) return;
     this.resolved = true;
     this.done(status);

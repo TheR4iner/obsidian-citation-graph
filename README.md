@@ -12,6 +12,7 @@ Turn your literature into a citation graph on an Obsidian canvas: papers as node
 - **Group by topic**: tag paper notes with ordinary Obsidian tags (up to three each), and one command rearranges the canvas into a labelled group per tag. Groups overlap, so a paper with two tags sits where both groups meet.
 - **Find papers on a big canvas**: search by title or author, and every match lights up while the rest fades back. Adding a paper the canvas already has zooms to it and makes it flash.
 - **Track your reading**: every paper shows its status (to read, reading, read, abandoned) as a coloured border.
+- **Track your own topics**: your own notes on a canvas can carry a topic status (to explore, exploring, understood, parked), each painted in its own colour, so a canvas can map a learning path as well as a reading list.
 - **Download PDFs** from arXiv into a vault folder, linked from each paper's note and its canvas card, or open the PDF Zotero already stores: each paper added to a canvas is looked up in Zotero by DOI and its PDF linked from the note. PDFs can open in Obsidian or in your system's PDF viewer.
 - **Summarize papers** with an LLM, written straight into the note.
 - **Get recommendations**: an LLM suggests papers that belong on the canvas, and each one is checked against a citation database before you see it.
@@ -63,6 +64,7 @@ Every per-paper command is also on the right-click menu of a canvas node. No Zot
 | Papers: recommend papers | Asks the LLM for papers that fit the canvas |
 | Papers: delete paper | Deletes the node, its arrows and its note |
 | Reading: set / cycle / refresh reading status | Sets or repaints reading status |
+| Topics: set topic status | Sets the topic status of your own notes on the canvas |
 | PDFs: download | Fetches PDFs from arXiv and links them from the paper notes |
 | PDFs: link from Zotero | Links each paper's Zotero-stored PDF from its note |
 | PDFs: write summary | Writes an LLM summary into the note |

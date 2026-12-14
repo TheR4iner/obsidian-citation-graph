@@ -6,6 +6,10 @@ Each released version here is also the body of the matching [GitHub release](htt
 
 ## [Unreleased]
 
+### Added
+
+- Your own notes on a canvas can carry a topic status: *to explore*, *exploring*, *understood* or *parked*, stored in the note's `status` property. Each paints the node in its own colour, set under the new *Topic status colors* settings. Set it with *Topics: set topic status* or from the right-click menu of a note that is not a paper; *Refresh reading status* repaints these notes too. Notes without a topic status keep whatever colour you gave them.
+
 ## [0.11.1] - 2026-12-02
 
 ### Fixed

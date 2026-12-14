@@ -5,7 +5,13 @@ import { FolderSuggest } from "./folder-suggest";
 import { parseCanvasData } from "./canvas/parse";
 import type CitationGraphPlugin from "./main";
 import type { BannedPaper, CitationGraphSettings, DisplayStatus, StatusColor } from "./types";
-import { LLM_PROVIDER_ENV_VAR, STATUS_LABELS, isCustomColor, parseStatusColor } from "./types";
+import {
+  LLM_PROVIDER_ENV_VAR,
+  STATUS_LABELS,
+  TOPIC_STATUS_LABELS,
+  isCustomColor,
+  parseStatusColor,
+} from "./types";
 
 /** Dropdown value standing for "use the hex field below". */
 const CUSTOM_COLOR = "custom";
@@ -23,29 +29,45 @@ const CANVAS_COLORS: Array<{ value: StatusColor; label: string }> = [
   { value: "6", label: "Purple" },
 ];
 
-/** Which setting holds each status color, and how to explain it. */
-const STATUS_COLOR_SETTINGS: Array<{
-  key: keyof Pick<
-    CitationGraphSettings,
-    "colorUnread" | "colorReading" | "colorRead" | "colorAnnotated" | "colorAbandoned"
-  >;
-  status: DisplayStatus;
+type ColorSettingKey = {
+  [K in keyof CitationGraphSettings]: CitationGraphSettings[K] extends StatusColor ? K : never;
+}[keyof CitationGraphSettings];
+
+/** One colour setting: which key holds it, and how to name and explain it. */
+interface ColorSetting {
+  key: ColorSettingKey;
+  name: string;
   desc: string;
-}> = [
-  { key: "colorUnread", status: "unread", desc: "Papers you have not started yet" },
-  { key: "colorReading", status: "reading", desc: "Papers you are part-way through" },
-  { key: "colorRead", status: "read", desc: "Papers you finished but have not written up" },
-  {
-    key: "colorAnnotated",
-    status: "annotated",
-    desc: "Applied automatically once the note contains anything beyond the generated template",
-  },
-  {
-    key: "colorAbandoned",
-    status: "abandoned",
-    desc: "Papers you started and decided not to finish. Also dimmed and given a dashed border",
-  },
-];
+}
+
+/** Which setting holds each reading status color, and how to explain it. */
+const STATUS_COLOR_SETTINGS: Array<ColorSetting & { status: DisplayStatus }> = (
+  [
+    { key: "colorUnread", status: "unread", desc: "Papers you have not started yet" },
+    { key: "colorReading", status: "reading", desc: "Papers you are part-way through" },
+    { key: "colorRead", status: "read", desc: "Papers you finished but have not written up" },
+    {
+      key: "colorAnnotated",
+      status: "annotated",
+      desc: "Applied automatically once the note contains anything beyond the generated template",
+    },
+    {
+      key: "colorAbandoned",
+      status: "abandoned",
+      desc: "Papers you started and decided not to finish. Also dimmed and given a dashed border",
+    },
+  ] as const
+).map((entry) => ({ ...entry, name: STATUS_LABELS[entry.status] }));
+
+/** Which setting holds each topic status color, and how to explain it. */
+const TOPIC_COLOR_SETTINGS: ColorSetting[] = (
+  [
+    { key: "colorTopicPlanned", status: "planned", desc: "Topics you mean to study" },
+    { key: "colorTopicExploring", status: "exploring", desc: "Topics you are studying now" },
+    { key: "colorTopicUnderstood", status: "understood", desc: "Topics you have worked through" },
+    { key: "colorTopicParked", status: "parked", desc: "Topics set aside for now" },
+  ] as const
+).map((entry) => ({ ...entry, name: TOPIC_STATUS_LABELS[entry.status] }));
 import { defaultModelForProvider } from "./api/llm";
 
 /**
@@ -219,10 +241,10 @@ export class CitationGraphSettingTab extends PluginSettingTab {
     };
   }
 
-  /** A dropdown plus hex field for one reading status's canvas colour. */
-  private statusColorRow({ key, status, desc }: (typeof STATUS_COLOR_SETTINGS)[number]): SettingRow {
+  /** A dropdown plus hex field for one status's canvas colour. */
+  private statusColorRow({ key, name, desc }: ColorSetting): SettingRow {
     return {
-      name: STATUS_LABELS[status],
+      name,
       desc,
       build: (setting) => {
         const stored = parseStatusColor(this.plugin.settings[key]);
@@ -287,10 +309,10 @@ export class CitationGraphSettingTab extends PluginSettingTab {
   private refreshClashWarning(): void {
     if (!this.clashSetting) return;
     const used = new Map<string, string[]>();
-    for (const { key, status } of STATUS_COLOR_SETTINGS) {
+    for (const { key, name } of STATUS_COLOR_SETTINGS) {
       const colour = parseStatusColor(this.plugin.settings[key]);
       if (!colour) continue;
-      used.set(colour, [...(used.get(colour) ?? []), STATUS_LABELS[status]]);
+      used.set(colour, [...(used.get(colour) ?? []), name]);
     }
     const text = [...used.values()]
       .filter((names) => names.length > 1)
@@ -441,6 +463,16 @@ export class CitationGraphSettingTab extends PluginSettingTab {
             },
           },
         ],
+      },
+      {
+        heading: "Topic status colors",
+        rows: TOPIC_COLOR_SETTINGS.map((entry, i) => {
+          const row = this.statusColorRow(entry);
+          if (i === 0) {
+            row.desc = `${row.desc}. For your own notes on a canvas: set with "Topics: set topic status", or write it as the note's status property`;
+          }
+          return row;
+        }),
       },
       {
         heading: "Summaries",

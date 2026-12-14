@@ -91,9 +91,9 @@ A first run over a large collection takes a few minutes, and a [Semantic Scholar
 
 ## Commands
 
-All are in the command palette under `Citation Graph:`, grouped by a second prefix so that typing the group narrows the list: **Canvas**, **Papers**, **Reading**, **PDFs**, **Maintenance**. The rest of this page refers to each command by its short name.
+All are in the command palette under `Citation Graph:`, grouped by a second prefix so that typing the group narrows the list: **Canvas**, **Papers**, **Reading**, **Topics**, **PDFs**, **Maintenance**. The rest of this page refers to each command by its short name.
 
-Only three of them work without a canvas open: *Create from collection*, *Create from tag* and *Clear Semantic Scholar cache*. The other nineteen are hidden from the palette until a canvas is open, so the list stays short while you are reading a note.
+Only three of them work without a canvas open: *Create from collection*, *Create from tag* and *Clear Semantic Scholar cache*. The other twenty are hidden from the palette until a canvas is open, so the list stays short while you are reading a note.
 
 | Command | What it does |
 |---|---|
@@ -112,7 +112,8 @@ Only three of them work without a canvas open: *Create from collection*, *Create
 | **Papers: delete paper** | Deletes the node, its edges and the literature note together |
 | **Reading: set paper status** | Sets the selected papers to *to read*, *reading*, *read*, or *abandoned* |
 | **Reading: cycle reading status** | Advances the selection one step through *to read*, *reading*, *read*. Good on a hotkey |
-| **Reading: refresh reading status** | Repaints every paper on the canvas from its note |
+| **Reading: refresh reading status** | Repaints every paper on the canvas from its note, and every note with a topic status |
+| **Topics: set topic status** | Sets the selected notes that are not papers to *to explore*, *exploring*, *understood* or *parked*. See [Topic status](#topic-status) |
 | **PDFs: download** | Fetches PDFs for papers on the canvas and links each from its paper note |
 | **PDFs: link from Zotero** | Looks every paper on the canvas up in Zotero by DOI and links the PDF Zotero stores from its note. See [Zotero PDF links](#zotero-pdf-links) |
 | **PDFs: write summary** | Writes an LLM summary into the note under `## Summary` |
@@ -122,7 +123,7 @@ Commands that act on papers take the current canvas selection, and fall back to 
 
 ### On the canvas
 
-Right-clicking a paper node offers the per-paper commands directly: *Expand paper*, *Set paper status*, *Cycle reading status*, *Download*, *Write summary* and *Delete paper*. Right-clicking with several nodes selected offers the same entries minus *Expand paper*, which acts on one paper at a time, and each entry names how many papers it will touch. Nodes that are not literature notes get no entries. Every command remains in the palette regardless.
+Right-clicking a paper node offers the per-paper commands directly: *Expand paper*, *Set paper status*, *Cycle reading status*, *Download*, *Write summary* and *Delete paper*. Right-clicking with several nodes selected offers the same entries minus *Expand paper*, which acts on one paper at a time, and each entry names how many papers it will touch. Nodes that are not literature notes get one entry, *Set topic status*. Every command remains in the palette regardless.
 
 ## How the features behave
 
@@ -148,6 +149,12 @@ The same paper in four of the five states, at the default colours. The fifth, *R
 **Status lives in the note**, in a `status` frontmatter field, so it follows a paper across every canvas it appears on and is queryable from Dataview. Notes predating this feature carry `read: true` and are treated as *read* until their status is next set.
 
 **"Read + notes written" is derived, not stored.** A paper reaches it when it is marked *Read* **and** its note contains anything beyond the generated template: your own prose, an added heading, a checklist, or a summary from *Write summary*. Both halves are required, so a paper you have not read yet is never labelled as read, however much has been written into its note. It is absent from the status picker for the same reason it exists at all, and it is why *Refresh reading status* exists: writing notes into a paper you have already read changes its appearance with no command involved.
+
+### Topic status
+
+**Your own notes can be coloured too.** A note on a canvas that is not a paper (it has no `doi`, `arxiv`, `citekey` or `semantic_scholar_id` field) becomes a topic note once its `status` frontmatter field holds `planned`, `exploring`, `understood` or `parked`, labelled *To explore*, *Exploring*, *Understood* and *Parked*. Set it with *Topics: set topic status*, from the right-click menu, or by typing it into the note's properties. This suits a canvas of topic notes that tracks a learning path rather than a reading list.
+
+**Only the node colour changes.** Topic notes get no label, frame or cssclass, and a note without a topic status is left exactly as it is, including any colour you set on its node by hand. A status typed into the note by hand shows on the canvas the next time *Refresh reading status* runs.
 
 ### Updating from the collection
 
@@ -293,6 +300,15 @@ Queried alongside Semantic Scholar so a paper it does not know, or references it
 | **Abandoned** | Node colour for papers you decided not to finish; also dimmed with a dashed border | Red |
 
 See [How status colours are drawn](#how-status-colours-are-drawn) below.
+
+### Topic status colours
+
+| Setting | Description | Default |
+|---|---|---|
+| **To explore** | Node colour for topics you mean to study (`planned`) | No colour |
+| **Exploring** | Node colour for topics you are studying now (`exploring`) | Yellow |
+| **Understood** | Node colour for topics you have worked through (`understood`) | Green |
+| **Parked** | Node colour for topics set aside for now (`parked`) | Red |
 
 ### Summaries
 

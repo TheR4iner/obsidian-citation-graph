@@ -274,6 +274,35 @@ describe("LiteratureNoteManager.getStatus", () => {
 	});
 });
 
+describe("LiteratureNoteManager.getTopicStatus", () => {
+	const topicOf = (fm: Record<string, unknown> | null) => {
+		const note = makeNote({ fm });
+		return new LiteratureNoteManager(note.app, "papers").getTopicStatus(note.file);
+	};
+
+	it("reads a topic status from one of the user's own notes", () => {
+		expect(topicOf({ status: "Exploring" })).toBe("exploring");
+	});
+
+	it("is null for a note with no topic status, so its colour is left alone", () => {
+		expect(topicOf({ title: "Thesis outline" })).toBeNull();
+		expect(topicOf({ status: "draft" })).toBeNull();
+		expect(topicOf(null)).toBeNull();
+	});
+
+	it("is null for a paper, even one whose status looks like a topic status", () => {
+		expect(topicOf({ doi: "10.1000/xyz", status: "exploring" })).toBeNull();
+	});
+});
+
+describe("LiteratureNoteManager.setTopicStatus", () => {
+	it("writes only the status, leaving cssclasses and other fields alone", async () => {
+		const note = makeNote({ fm: { tags: ["qml"], cssclasses: ["wide-page"], status: "planned" } });
+		await new LiteratureNoteManager(note.app, "papers").setTopicStatus(note.file, "understood");
+		expect(note.fm()).toEqual({ tags: ["qml"], cssclasses: ["wide-page"], status: "understood" });
+	});
+});
+
 describe("LiteratureNoteManager.setStatus", () => {
 	it("writes the status and drops the legacy 'read' field", async () => {
 		const note = makeNote({ fm: { doi: "10.1000/xyz", read: true } });
