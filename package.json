@@ -20,7 +20,7 @@
   ],
   "license": "MIT",
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "eslint-plugin-obsidianmd": "^0.6.0",
